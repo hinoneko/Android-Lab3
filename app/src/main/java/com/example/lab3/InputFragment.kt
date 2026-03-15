@@ -27,6 +27,12 @@ class InputFragment : Fragment() {
         val btnCalc = view.findViewById<Button>(R.id.btn_calculate_bill)
         val btnOpen = view.findViewById<Button>(R.id.btn_open_history)
 
+        parentFragmentManager.setFragmentResultListener("clear_inputs", viewLifecycleOwner) { _, _ ->
+            editPrev.text.clear()
+            editCurrent.text.clear()
+            radioGroup.clearCheck()
+        }
+
         btnOpen.setOnClickListener {
             val intent = Intent(requireContext(), HistoryActivity::class.java)
             startActivity(intent)
@@ -38,7 +44,7 @@ class InputFragment : Fragment() {
             val selectedId = radioGroup.checkedRadioButtonId
 
             if (prevStr.isEmpty() || currStr.isEmpty() || selectedId == -1) {
-                Toast.makeText(requireContext(), "Помилка: введіть дані!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "Помилка: введіть показники та оберіть тариф!", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -46,7 +52,7 @@ class InputFragment : Fragment() {
             val currValue = currStr.toDouble()
 
             if (currValue < prevValue) {
-                Toast.makeText(requireContext(), "Помилка: перевірте показники!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "Помилка: поточні показники менші за попередні!", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -62,7 +68,6 @@ class InputFragment : Fragment() {
             val consumed = currValue - prevValue
             val total = consumed * rate
             val serviceName = view.findViewById<RadioButton>(selectedId).text
-
             val resultText = "Послуга: $serviceName\nСпожито: ${String.format("%.2f", consumed)}\nСума: ${String.format("%.2f", total)} грн"
 
             saveToFile(resultText)
@@ -81,12 +86,9 @@ class InputFragment : Fragment() {
     private fun saveToFile(data: String) {
         try {
             val fileOutput = requireContext().openFileOutput("history.txt", Context.MODE_APPEND)
-            val entry = "$data\n-------------------\n"
-            fileOutput.write(entry.toByteArray())
+            fileOutput.write("$data\n-------------------\n".toByteArray())
             fileOutput.close()
-            Toast.makeText(requireContext(), "Записано у сховище!", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+            Toast.makeText(requireContext(), "Записано успішно!", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) { e.printStackTrace() }
     }
 }
